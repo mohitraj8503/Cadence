@@ -240,7 +240,7 @@ class RulesProvider:
         del profile
         raw = transcript.strip()
         lowered = raw.lower()
-        is_hi = False
+        is_hi = lang.strip().lower().startswith("hi")
         active = [t for t in tasks if t.status != "done"]
 
         def result(
@@ -588,7 +588,7 @@ class RulesProvider:
                 ],
             )
 
-        if re.search(r"\b(hi+|hello+|hey+|namaste|good\s*(morning|afternoon|evening))\b", lowered):
+        if re.fullmatch(r"(?:hi+|hello+|hey+|namaste|good\s*(?:morning|afternoon|evening))(?:\s+ji)?[!.?]*", lowered):
             return result(
                 "At your service. Want me to check your tasks, plan your day, or add something new?"
                 if not is_hi
@@ -598,5 +598,5 @@ class RulesProvider:
         return result(
             "I'm ready whenever you are — you can ask me to add, list, update, or complete a task, or plan your day."
             if not is_hi
-            else "मैं तैयार हूँ — आप मुझसे कोई काम जोड़ने, देखने, अपडेट करने, पूरा करने या दिन का प्लान बनाने को कह सकते हैं।",
+            else "मैं समझ नहीं पाया। कोई बदलाव नहीं किया गया। आप मुझसे कोई काम जोड़ने, देखने, अपडेट करने, पूरा करने या दिन का प्लान बनाने को कह सकते हैं।",
         )

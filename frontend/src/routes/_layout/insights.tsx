@@ -52,6 +52,29 @@ function InsightsPage() {
 
   const tasks: TaskPublic[] = tasksQuery.data?.data ?? []
   const sessions = sessionsQuery.data ?? []
+  const habitStreak = useMemo(() => {
+    const completedDays = new Set(
+      tasks
+        .filter((task) => task.status === "done" && task.completed_at)
+        .map((task) => {
+          const completed = new Date(task.completed_at as string)
+          return `${completed.getFullYear()}-${completed.getMonth()}-${completed.getDate()}`
+        }),
+    )
+    const cursor = new Date()
+    cursor.setHours(0, 0, 0, 0)
+    const todayKey = `${cursor.getFullYear()}-${cursor.getMonth()}-${cursor.getDate()}`
+    if (!completedDays.has(todayKey)) cursor.setDate(cursor.getDate() - 1)
+
+    let streak = 0
+    while (true) {
+      const key = `${cursor.getFullYear()}-${cursor.getMonth()}-${cursor.getDate()}`
+      if (!completedDays.has(key)) break
+      streak += 1
+      cursor.setDate(cursor.getDate() - 1)
+    }
+    return streak
+  }, [tasks])
   const focusStats = useMemo(() => {
     const now = Date.now()
     const cutoff = now - days * 24 * 60 * 60 * 1000
@@ -107,7 +130,7 @@ function InsightsPage() {
                 month: "numeric",
                 day: "numeric",
               }),
-        active: index === 1 || index === 3,
+        active: seconds > 0,
       }
     })
   }, [days, focusStats.sessions])
@@ -218,10 +241,10 @@ function InsightsPage() {
             Habit streak
           </span>
           <span className="font-display text-display-lg-mobile tabular-nums text-primary">
-            Not tracked
+            {habitStreak} {habitStreak === 1 ? "day" : "days"}
           </span>
           <span className="self-start rounded-full bg-primary-container px-md py-xs font-label text-label-sm text-on-primary-container">
-            Habit tracking is not available yet
+            Consecutive days with completed tasks
           </span>
         </article>
         <article className="flex flex-col justify-between gap-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-2xl shadow-sm">

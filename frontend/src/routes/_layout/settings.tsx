@@ -40,10 +40,37 @@ const notificationOptions: {
 ]
 
 const themeOptions: { key: ThemeName; label: string; note: string }[] = [
-  { key: "blue", label: "Luminous Blue", note: "Active" },
-  { key: "ice", label: "Frosted Ice", note: "Light" },
-  { key: "slate", label: "Calm Slate", note: "Neutral" },
+  { key: "blue", label: "Luminous Blue", note: "Bright blue accents" },
+  { key: "ice", label: "Frosted Ice", note: "Cool teal accents" },
+  { key: "slate", label: "Calm Slate", note: "Muted slate accents" },
 ]
+
+const SETTINGS_KEY = "cadence_workspace_settings_v1"
+const defaultPreferences: Record<PreferenceKey, boolean> = {
+  morningBriefing: true,
+  timerAlerts: true,
+  quietHours: false,
+}
+
+function readSavedSettings(): {
+  theme: ThemeName
+  preferences: Record<PreferenceKey, boolean>
+} {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") as {
+      theme?: ThemeName
+      preferences?: Partial<Record<PreferenceKey, boolean>>
+    }
+    return {
+      theme: saved.theme && ["blue", "ice", "slate"].includes(saved.theme)
+        ? saved.theme
+        : "blue",
+      preferences: { ...defaultPreferences, ...saved.preferences },
+    }
+  } catch {
+    return { theme: "blue", preferences: defaultPreferences }
+  }
+}
 
 function initials(name?: string | null): string {
   return (
@@ -68,19 +95,24 @@ function UserSettings() {
   const queryClient = useQueryClient()
   const fileInput = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(user?.full_name ?? "")
-  const [theme, setTheme] = useState<ThemeName>("blue")
+  const [savedSettings] = useState(readSavedSettings)
+  const [theme, setTheme] = useState<ThemeName>(savedSettings.theme)
   const [feedback, setFeedback] = useState("")
-  const [preferences, setPreferences] = useState<
-    Record<PreferenceKey, boolean>
-  >({
-    morningBriefing: true,
-    timerAlerts: true,
-    quietHours: false,
-  })
+  const [preferences, setPreferences] = useState<Record<PreferenceKey, boolean>>(
+    savedSettings.preferences,
+  )
 
   useEffect(() => {
     setName(user?.full_name ?? "")
   }, [user?.full_name])
+
+  useEffect(() => {
+    document.documentElement.dataset.cadenceTheme = theme
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ theme, preferences }),
+    )
+  }, [theme, preferences])
 
   const updateName = useMutation({
     mutationFn: (body: UserUpdateMe) => UsersService.updateUserMe({ body }),
@@ -328,9 +360,7 @@ function UserSettings() {
                     aria-pressed={active}
                     onClick={() => {
                       setTheme(item.key)
-                      if (item.key !== "blue") {
-                        toast.info(`${item.label} theme is not available yet.`)
-                      }
+                      setFeedback(`${item.label} theme applied.`)
                     }}
                     className={`flex flex-col items-start gap-sm rounded-lg p-md text-left ${
                       active

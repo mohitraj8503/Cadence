@@ -29,7 +29,7 @@ export class GuestService {
             ...options
         });
     }
-    
+
     /**
      * Read Guest Session
      */
@@ -40,7 +40,7 @@ export class GuestService {
             ...options
         });
     }
-    
+
     /**
      * Create Or Renew Guest Session
      */
@@ -68,7 +68,7 @@ export class UsersService {
             ...options
         });
     }
-    
+
     /**
      * Update User Me
      */
@@ -111,7 +111,7 @@ export class ProjectsService {
             ...options
         });
     }
-    
+
     /**
      * Create Project
      *
@@ -128,7 +128,7 @@ export class ProjectsService {
             }
         });
     }
-    
+
     /**
      * Delete Project
      *
@@ -141,7 +141,7 @@ export class ProjectsService {
             ...options
         });
     }
-    
+
     /**
      * Read Project
      *
@@ -154,7 +154,7 @@ export class ProjectsService {
             ...options
         });
     }
-    
+
     /**
      * Update Project
      *
@@ -186,7 +186,7 @@ export class TasksService {
             ...options
         });
     }
-    
+
     /**
      * Create Task
      *
@@ -203,7 +203,7 @@ export class TasksService {
             }
         });
     }
-    
+
     /**
      * Delete Task
      *
@@ -216,7 +216,7 @@ export class TasksService {
             ...options
         });
     }
-    
+
     /**
      * Read Task
      *
@@ -229,7 +229,7 @@ export class TasksService {
             ...options
         });
     }
-    
+
     /**
      * Update Task
      *
@@ -246,7 +246,7 @@ export class TasksService {
             }
         });
     }
-    
+
     /**
      * Start Task
      *
@@ -259,7 +259,7 @@ export class TasksService {
             ...options
         });
     }
-    
+
     /**
      * Complete Task
      *
@@ -272,7 +272,7 @@ export class TasksService {
             ...options
         });
     }
-    
+
     /**
      * Update Task Priority
      *
@@ -289,7 +289,7 @@ export class TasksService {
             }
         });
     }
-    
+
     /**
      * Parse Natural Language Task
      *
@@ -319,7 +319,7 @@ export class TimerService {
             ...options
         });
     }
-    
+
     /**
      * Read Active Timer
      */
@@ -330,7 +330,7 @@ export class TimerService {
             ...options
         });
     }
-    
+
     /**
      * Read Timer Sessions
      */
@@ -341,7 +341,7 @@ export class TimerService {
             ...options
         });
     }
-    
+
     /**
      * Start Timer
      */
@@ -356,7 +356,7 @@ export class TimerService {
             }
         });
     }
-    
+
     /**
      * Pause Timer
      */
@@ -367,7 +367,7 @@ export class TimerService {
             ...options
         });
     }
-    
+
     /**
      * Resume Timer
      */
@@ -378,7 +378,7 @@ export class TimerService {
             ...options
         });
     }
-    
+
     /**
      * Complete Timer
      */
@@ -406,7 +406,7 @@ export class BackupService {
             }
         });
     }
-    
+
     /**
      * Reset User Data
      */
@@ -451,7 +451,7 @@ export class ProfileService {
             ...options
         });
     }
-    
+
     /**
      * Read Profile
      *
@@ -464,7 +464,7 @@ export class ProfileService {
             ...options
         });
     }
-    
+
     /**
      * Update Profile
      *
@@ -481,7 +481,7 @@ export class ProfileService {
             }
         });
     }
-    
+
     /**
      * Extract Profile
      *
@@ -498,7 +498,7 @@ export class ProfileService {
             }
         });
     }
-    
+
     /**
      * Extract Profile Public Preview
      *
@@ -515,7 +515,7 @@ export class ProfileService {
             }
         });
     }
-    
+
     /**
      * Export Profile Data
      *
@@ -558,7 +558,7 @@ export class AiService {
             ...options
         });
     }
-    
+
     /**
      * Get Ai Summary
      *
@@ -575,7 +575,7 @@ export class AiService {
             }
         });
     }
-    
+
     /**
      * Execute Voice Command
      */
@@ -603,7 +603,7 @@ export class AnalyticsService {
             ...options
         });
     }
-    
+
     /**
      * Get Analytics Trend
      */
@@ -614,7 +614,7 @@ export class AnalyticsService {
             ...options
         });
     }
-    
+
     /**
      * Get Analytics Categories
      */
@@ -625,7 +625,7 @@ export class AnalyticsService {
             ...options
         });
     }
-    
+
     /**
      * Get Analytics Accuracy
      */

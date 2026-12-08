@@ -3,6 +3,7 @@ import { useState } from "react"
 import { useVoiceCommand } from "@/hooks/useAssistant"
 import useAuth from "@/hooks/useAuth"
 import { useLiveVoiceAgent } from "@/hooks/useLiveVoiceAgent"
+import { useFocusTimer } from "@/hooks/useFocusTimer"
 
 type ConversationMessage = {
   id: number
@@ -25,6 +26,7 @@ function AssistantPage() {
   const [statusMessage, setStatusMessage] = useState("")
   const [history, setHistory] = useState<ConversationMessage[]>([])
   const command = useVoiceCommand()
+  const focusTimer = useFocusTimer()
   const name = firstName(user?.full_name)
   const voice = useLiveVoiceAgent({
     onPartialTranscript: setMessage,
@@ -45,13 +47,47 @@ function AssistantPage() {
 
   const sendCommand = async (text: string) => {
     const transcript = text.trim()
-    if (!transcript || command.isPending) return
+    if (!transcript || command.isPending || focusTimer.isPending || focusTimer.isLoading) return
     setStatusMessage("")
     setHistory((current) => [
       ...current,
       { id: Date.now(), role: "user", text: transcript },
     ])
     setMessage("")
+
+    if (/\bprotect\s+2\s*h(?:ours?)?\s+deep\s+work\b/i.test(transcript)) {
+      if (focusTimer.data?.status === "active") {
+        setHistory((current) => [
+          ...current,
+          {
+            id: Date.now() + 1,
+            role: "assistant",
+            text: "A focus session is already active. Complete or reset it before starting another.",
+          },
+        ])
+        return
+      }
+
+      try {
+        await focusTimer.startSession({ targetMinutes: 120 })
+        setHistory((current) => [
+          ...current,
+          {
+            id: Date.now() + 1,
+            role: "assistant",
+            text: "Your 2-hour deep-work focus timer has started.",
+          },
+        ])
+      } catch (error) {
+        setStatusMessage(
+          error instanceof Error
+            ? error.message
+            : "Could not start your focus timer. Please try again.",
+        )
+      }
+      return
+    }
+
     try {
       const result = await command.mutateAsync({ transcript })
       const changedTasks =
@@ -174,7 +210,7 @@ function AssistantPage() {
             <button
               type="button"
               onClick={() => runQuickCommand("Plan my afternoon")}
-              disabled={command.isPending}
+              disabled={command.isPending || focusTimer.isPending || focusTimer.isLoading}
               className="rounded-full bg-primary px-lg py-sm font-label text-label-md text-on-primary transition-colors hover:bg-violet-accent disabled:opacity-60"
             >
               Plan my afternoon
@@ -182,7 +218,7 @@ function AssistantPage() {
             <button
               type="button"
               onClick={() => runQuickCommand("Protect 2h deep work")}
-              disabled={command.isPending}
+              disabled={command.isPending || focusTimer.isPending || focusTimer.isLoading}
               className="rounded-full border border-outline-variant bg-surface-container-lowest px-lg py-sm font-label text-label-md text-on-surface transition-colors hover:bg-primary-container disabled:opacity-60"
             >
               Protect 2h deep work

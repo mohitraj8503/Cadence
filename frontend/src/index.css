@@ -91,7 +91,7 @@
   --sidebar-ring: #2f5d50;
 }
 
-:root[data-theme="blue"] {
+:root[data-cadence-theme="blue"] {
   --background: #f2f6ff;
   --surface: #ffffff;
   --foreground: #161f3d;
@@ -113,7 +113,7 @@
   --ring: #3b6dff;
 }
 
-:root[data-theme="ice"] {
+:root[data-cadence-theme="ice"] {
   --background: #f0f9ff;
   --surface: #ffffff;
   --foreground: #0f2942;
@@ -135,7 +135,7 @@
   --ring: #0ea5e9;
 }
 
-:root[data-theme="slate"] {
+:root[data-cadence-theme="slate"] {
   --background: #f5f7fa;
   --surface: #ffffff;
   --foreground: #1e293b;
