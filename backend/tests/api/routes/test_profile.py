@@ -14,6 +14,12 @@ def test_get_and_update_profile(
     assert data["session_minutes"] == 25
     assert data["energy_peak"] == "morning"
     assert data["coaching_tone"] == "calm"
+    assert data["theme"] == "blue"
+    assert data["notification_preferences"] == {
+        "morningBriefing": True,
+        "timerAlerts": True,
+        "quietHours": False,
+    }
 
     update_resp = client.put(
         f"{settings.API_V1_STR}/profile",
@@ -28,6 +34,8 @@ def test_get_and_update_profile(
             "session_minutes": 60,
             "coaching_tone": "direct",
             "onboarding_completed": True,
+            "theme": "ice",
+            "notification_preferences": {"morningBriefing": False},
         },
     )
     assert update_resp.status_code == 200
@@ -37,6 +45,56 @@ def test_get_and_update_profile(
     assert updated["energy_peak"] == "afternoon"
     assert updated["coaching_tone"] == "direct"
     assert updated["onboarding_completed"] is True
+    assert updated["theme"] == "ice"
+    assert updated["notification_preferences"] == {
+        "morningBriefing": False,
+        "timerAlerts": True,
+        "quietHours": False,
+    }
+
+    partial_update = client.put(
+        f"{settings.API_V1_STR}/profile",
+        headers=guest_session_headers,
+        json={"notification_preferences": {"quietHours": True}},
+    )
+    assert partial_update.status_code == 200
+    partial = partial_update.json()
+    assert partial["theme"] == "ice"
+    assert partial["role"] == "developer"
+    assert partial["notification_preferences"] == {
+        "morningBriefing": False,
+        "timerAlerts": True,
+        "quietHours": True,
+    }
+
+    persisted = client.get(
+        f"{settings.API_V1_STR}/profile", headers=guest_session_headers
+    ).json()
+    assert persisted["theme"] == "ice"
+    assert persisted["notification_preferences"] == partial[
+        "notification_preferences"
+    ]
+
+    invalid_theme = client.put(
+        f"{settings.API_V1_STR}/profile",
+        headers=guest_session_headers,
+        json={"theme": "purple"},
+    )
+    assert invalid_theme.status_code == 422
+
+    null_theme = client.put(
+        f"{settings.API_V1_STR}/profile",
+        headers=guest_session_headers,
+        json={"theme": None},
+    )
+    assert null_theme.status_code == 422
+
+    invalid_preference = client.put(
+        f"{settings.API_V1_STR}/profile",
+        headers=guest_session_headers,
+        json={"notification_preferences": {"emailDigest": True}},
+    )
+    assert invalid_preference.status_code == 422
 
 
 def test_extract_profile_authenticated(

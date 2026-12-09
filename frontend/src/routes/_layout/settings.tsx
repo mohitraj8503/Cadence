@@ -11,10 +11,15 @@ import { toast } from "sonner"
 
 import { UsersService, type UserUpdateMe } from "@/client"
 import { client } from "@/client/client.gen"
+import { useTheme } from "@/components/theme-provider"
 import useAuth from "@/hooks/useAuth"
-import { useProfile } from "@/hooks/useProfile"
+import {
+  type NotificationPreferencesUpdate,
+  type ThemeName,
+  useProfile,
+  useUpdateProfile,
+} from "@/hooks/useProfile"
 
-type ThemeName = "blue" | "ice" | "slate"
 type PreferenceKey = "morningBriefing" | "timerAlerts" | "quietHours"
 
 const notificationOptions: {
@@ -65,22 +70,21 @@ export const Route = createFileRoute("/_layout/settings")({
 function UserSettings() {
   const { user } = useAuth()
   const profileQuery = useProfile()
+  const updateProfile = useUpdateProfile()
+  const { theme, setTheme } = useTheme()
   const queryClient = useQueryClient()
   const fileInput = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(user?.full_name ?? "")
-  const [theme, setTheme] = useState<ThemeName>("blue")
   const [feedback, setFeedback] = useState("")
-  const [preferences, setPreferences] = useState<
-    Record<PreferenceKey, boolean>
-  >({
-    morningBriefing: true,
-    timerAlerts: true,
-    quietHours: false,
-  })
+  const preferences = profileQuery.data?.notification_preferences
 
   useEffect(() => {
     setName(user?.full_name ?? "")
   }, [user?.full_name])
+
+  useEffect(() => {
+    if (profileQuery.data) setTheme(profileQuery.data.theme)
+  }, [profileQuery.data?.theme, setTheme, profileQuery.data])
 
   const updateName = useMutation({
     mutationFn: (body: UserUpdateMe) => UsersService.updateUserMe({ body }),
@@ -178,8 +182,41 @@ function UserSettings() {
     if (file) void importData(file)
   }
 
-  const togglePreference = (key: PreferenceKey) => {
-    setPreferences((current) => ({ ...current, [key]: !current[key] }))
+  const saveTheme = async (nextTheme: ThemeName) => {
+    const previousTheme = profileQuery.data?.theme ?? theme
+    setFeedback("")
+    setTheme(nextTheme)
+    try {
+      await updateProfile.mutateAsync({ theme: nextTheme })
+      toast.success("Theme preference saved.")
+    } catch (error) {
+      setTheme(previousTheme)
+      setFeedback(
+        error instanceof Error
+          ? error.message
+          : "Could not save theme preference.",
+      )
+    }
+  }
+
+  const savePreference = async (key: PreferenceKey) => {
+    if (!preferences) return
+    const preferenceUpdate: NotificationPreferencesUpdate = {
+      [key]: !preferences[key],
+    }
+    setFeedback("")
+    try {
+      await updateProfile.mutateAsync({
+        notification_preferences: preferenceUpdate,
+      })
+      toast.success("Notification preference saved.")
+    } catch (error) {
+      setFeedback(
+        error instanceof Error
+          ? error.message
+          : "Could not save notification preference.",
+      )
+    }
   }
 
   const displayName = user?.full_name?.trim() || "Guest workspace"
@@ -318,6 +355,22 @@ function UserSettings() {
             <h2 className="font-title text-title-lg text-on-surface">
               Application theme
             </h2>
+            {profileQuery.isLoading && (
+              <p
+                className="font-body text-body-sm text-on-surface-variant"
+                role="status"
+              >
+                Loading saved preferences…
+              </p>
+            )}
+            {profileQuery.isError && (
+              <p
+                className="font-body text-body-sm text-priority-high"
+                role="alert"
+              >
+                Could not load saved preferences. Theme changes are unavailable.
+              </p>
+            )}
             <div className="grid grid-cols-1 gap-md sm:grid-cols-3">
               {themeOptions.map((item) => {
                 const active = theme === item.key
@@ -326,12 +379,12 @@ function UserSettings() {
                     key={item.key}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => {
-                      setTheme(item.key)
-                      if (item.key !== "blue") {
-                        toast.info(`${item.label} theme is not available yet.`)
-                      }
-                    }}
+                    disabled={
+                      profileQuery.isLoading ||
+                      profileQuery.isError ||
+                      updateProfile.isPending
+                    }
+                    onClick={() => void saveTheme(item.key)}
                     className={`flex flex-col items-start gap-sm rounded-lg p-md text-left ${
                       active
                         ? "border-2 border-violet-accent bg-primary-container"
@@ -368,9 +421,25 @@ function UserSettings() {
             <h2 className="font-title text-title-lg text-on-surface">
               Notification preferences
             </h2>
+            {profileQuery.isLoading && (
+              <p
+                className="font-body text-body-sm text-on-surface-variant"
+                role="status"
+              >
+                Loading saved preferences…
+              </p>
+            )}
+            {profileQuery.isError && (
+              <p
+                className="font-body text-body-sm text-priority-high"
+                role="alert"
+              >
+                Could not load saved preferences. Notifications are unavailable.
+              </p>
+            )}
             <ul className="flex flex-col gap-sm">
               {notificationOptions.map((option) => {
-                const active = preferences[option.key]
+                const active = preferences?.[option.key] ?? false
                 return (
                   <li
                     key={option.key}
@@ -388,7 +457,8 @@ function UserSettings() {
                       type="button"
                       aria-label={`${active ? "Disable" : "Enable"} ${option.title}`}
                       aria-pressed={active}
-                      onClick={() => togglePreference(option.key)}
+                      disabled={!preferences || updateProfile.isPending}
+                      onClick={() => void savePreference(option.key)}
                       className={`flex h-7 w-12 items-center rounded-full p-xs transition-colors ${
                         active
                           ? "justify-end bg-primary"

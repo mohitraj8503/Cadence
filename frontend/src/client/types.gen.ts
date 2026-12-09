@@ -532,6 +532,42 @@ export type ProfileExtractStarterTask = {
 };
 
 /**
+ * NotificationPreferences
+ */
+export type NotificationPreferences = {
+    /**
+     * Morningbriefing
+     */
+    morningBriefing?: boolean;
+    /**
+     * Timeralerts
+     */
+    timerAlerts?: boolean;
+    /**
+     * Quiethours
+     */
+    quietHours?: boolean;
+};
+
+/**
+ * NotificationPreferencesUpdate
+ */
+export type NotificationPreferencesUpdate = {
+    /**
+     * Morningbriefing
+     */
+    morningBriefing?: boolean | null;
+    /**
+     * Timeralerts
+     */
+    timerAlerts?: boolean | null;
+    /**
+     * Quiethours
+     */
+    quietHours?: boolean | null;
+};
+
+/**
  * ProfilePublic
  */
 export type ProfilePublic = {
@@ -587,6 +623,14 @@ export type ProfilePublic = {
      * Focus Categories
      */
     focus_categories?: Array<string>;
+    /**
+     * Theme
+     */
+    theme?: 'blue' | 'ice' | 'slate';
+    /**
+     * Notification Preferences
+     */
+    notification_preferences?: NotificationPreferences;
     /**
      * Onboarding Completed
      */
@@ -649,6 +693,14 @@ export type ProfileUpdate = {
      * Focus Categories
      */
     focus_categories?: Array<string> | null;
+    /**
+     * Theme
+     */
+    theme?: 'blue' | 'ice' | 'slate';
+    /**
+     * Notification Preferences
+     */
+    notification_preferences?: NotificationPreferencesUpdate | null;
     /**
      * Onboarding Completed
      */
