@@ -1,5 +1,6 @@
 {
   "buildCommand": "npm run build",
-  "outputDirectory": "backend/app/frontend",
-  "installCommand": "npm install"
+  "outputDirectory": "dist",
+  "installCommand": "npm install",
+  "framework": "vite"
 }
