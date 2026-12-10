@@ -2,8 +2,8 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any, Literal, Optional
 
-from pydantic import EmailStr
-from sqlalchemy import JSON, Column, Index, text
+from pydantic import ConfigDict, EmailStr
+from sqlalchemy import JSON, Column, Index, String, text
 from sqlmodel import Field, Relationship, SQLModel
 
 TaskStatus = Literal["todo", "in_progress", "done"]
@@ -197,6 +197,23 @@ class Message(SQLModel):
 # Profile & Personalisation
 EnergyPeak = Literal["morning", "afternoon", "evening"]
 CoachingTone = Literal["calm", "direct", "encouraging"]
+ThemeName = Literal["blue", "ice", "slate"]
+
+
+class NotificationPreferences(SQLModel):
+    model_config = ConfigDict(extra="forbid")
+
+    morningBriefing: bool = True
+    timerAlerts: bool = True
+    quietHours: bool = False
+
+
+class NotificationPreferencesUpdate(SQLModel):
+    model_config = ConfigDict(extra="forbid")
+
+    morningBriefing: bool | None = None
+    timerAlerts: bool | None = None
+    quietHours: bool | None = None
 
 
 class ProfileBase(SQLModel):
@@ -219,6 +236,24 @@ class ProfileBase(SQLModel):
     focus_categories: list[str] = Field(
         default_factory=list,
         sa_column=Column(JSON, nullable=False, server_default="[]"),
+    )
+    theme: ThemeName = Field(
+        default="blue",
+        sa_column=Column(String(length=16), nullable=False, server_default="blue"),
+    )
+    notification_preferences: dict[str, bool] = Field(
+        default_factory=lambda: {
+            "morningBriefing": True,
+            "timerAlerts": True,
+            "quietHours": False,
+        },
+        sa_column=Column(
+            JSON,
+            nullable=False,
+            server_default=(
+                '{"morningBriefing": true, "timerAlerts": true, "quietHours": false}'
+            ),
+        ),
     )
     onboarding_completed: bool = False
 
@@ -250,6 +285,8 @@ class ProfileUpdate(SQLModel):
     coaching_tone: CoachingTone | None = None
     focus_categories: list[str] | None = None
     onboarding_completed: bool | None = None
+    theme: ThemeName = "blue"
+    notification_preferences: NotificationPreferencesUpdate | None = None
 
 
 class ProfilePublic(SQLModel):
@@ -266,6 +303,10 @@ class ProfilePublic(SQLModel):
     session_minutes: int = 25
     coaching_tone: str = "calm"
     focus_categories: list[str] = Field(default_factory=list)
+    theme: ThemeName = "blue"
+    notification_preferences: NotificationPreferences = Field(
+        default_factory=NotificationPreferences
+    )
     onboarding_completed: bool = False
     created_at: datetime | None = None
     updated_at: datetime | None = None

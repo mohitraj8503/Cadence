@@ -6,6 +6,15 @@ import { isLoggedIn } from "@/hooks/useAuth"
 
 export type EnergyPeak = "morning" | "afternoon" | "evening"
 export type CoachingTone = "calm" | "direct" | "encouraging"
+export type ThemeName = "blue" | "ice" | "slate"
+
+export interface NotificationPreferences {
+  morningBriefing: boolean
+  timerAlerts: boolean
+  quietHours: boolean
+}
+
+export type NotificationPreferencesUpdate = Partial<NotificationPreferences>
 
 export interface UserProfile {
   id: string
@@ -21,6 +30,8 @@ export interface UserProfile {
   session_minutes: number
   coaching_tone: CoachingTone
   focus_categories: string[]
+  theme: ThemeName
+  notification_preferences: NotificationPreferences
   onboarding_completed: boolean
   created_at?: string | null
   updated_at?: string | null
@@ -38,6 +49,8 @@ export interface ProfileUpdateInput {
   session_minutes?: number
   coaching_tone?: CoachingTone
   focus_categories?: string[]
+  theme?: ThemeName
+  notification_preferences?: NotificationPreferencesUpdate
   onboarding_completed?: boolean
 }
 
@@ -112,6 +125,7 @@ export function useProfile() {
 export function useUpdateProfile() {
   const queryClient = useQueryClient()
   return useMutation({
+    scope: { id: "profile-updates" },
     mutationFn: async (data: ProfileUpdateInput): Promise<UserProfile> => {
       const resp = await client.put({
         url: "/api/v1/profile",
@@ -123,10 +137,13 @@ export function useUpdateProfile() {
       }
       return resp.data as unknown as UserProfile
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["profile"] })
-      queryClient.invalidateQueries({ queryKey: ["currentUser"] })
-      queryClient.invalidateQueries({ queryKey: ["planner-today"] })
+    onSuccess: async (profile) => {
+      queryClient.setQueryData(["profile"], profile)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["profile"] }),
+        queryClient.invalidateQueries({ queryKey: ["currentUser"] }),
+        queryClient.invalidateQueries({ queryKey: ["planner-today"] }),
+      ])
     },
     onError: () => {
       toast.error("Could not save profile changes")

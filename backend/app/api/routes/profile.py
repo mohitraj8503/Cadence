@@ -11,6 +11,7 @@ from app.models import (
     AiOutput,
     FocusSession,
     Message,
+    NotificationPreferences,
     Profile,
     ProfileExtractRequest,
     ProfileExtractResponse,
@@ -29,8 +30,16 @@ PREVIEW_LIMIT_PER_HOUR = 5
 PREVIEW_WINDOW_SECONDS = 3600
 
 
-def _get_or_create_profile(session: Session, user_id: Any, onboarding_completed: bool) -> Profile:
+def _get_or_create_profile(
+    session: Session,
+    user_id: Any,
+    onboarding_completed: bool,
+    *,
+    lock: bool = False,
+) -> Profile:
     statement = select(Profile).where(Profile.user_id == user_id)
+    if lock:
+        statement = statement.with_for_update()
     profile = session.exec(statement).first()
     if profile is None:
         profile = Profile(
@@ -66,9 +75,22 @@ def update_profile(
 ) -> Any:
     """Update current user's profile and personalisation preferences."""
     profile = _get_or_create_profile(
-        session, current_user.id, current_user.onboarding_completed
+        session, current_user.id, current_user.onboarding_completed, lock=True
     )
     update_data = profile_in.model_dump(exclude_unset=True)
+    preferences_update = update_data.pop("notification_preferences", None)
+    if preferences_update is not None:
+        preferences = NotificationPreferences.model_validate(
+            profile.notification_preferences
+        ).model_dump()
+        preferences.update(
+            {
+                key: value
+                for key, value in preferences_update.items()
+                if value is not None
+            }
+        )
+        update_data["notification_preferences"] = preferences
     profile.sqlmodel_update(update_data, update={"updated_at": get_datetime_utc()})
     session.add(profile)
 
