@@ -62,4 +62,4 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 WORKDIR /app/backend/
 
-CMD ["fastapi", "run", "--workers", "4"]
+CMD ["sh", "-c", "fastapi run --host 0.0.0.0 --port ${PORT:-8000}"]
