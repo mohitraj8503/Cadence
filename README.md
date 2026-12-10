@@ -145,11 +145,3 @@ npm run build
 ## AI Tools Used
 
 - Built with **Antigravity** (Google Deepmind agentic coding assistant) for backend/frontend scaffolding, test generation, and documentation.
-
-## Hosting / Production
-
-- Backend binds to `0.0.0.0` and reads `PORT` from the environment (default 8000).
-- Required env vars: `DATABASE_URL`, `PROJECT_NAME`, `BACKEND_CORS_ORIGINS`, `PORT`.
-- Health check: `GET /health` (DB readiness: `GET /api/v1/utils/health-check/`).
-- Run migrations: `cd backend && alembic upgrade head`.
-- Start backend: `cd backend && fastapi run --host 0.0.0.0 --port ${PORT:-8000}`.

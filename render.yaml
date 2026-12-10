@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: cadence-backend
+    env: python
+    buildCommand: uv sync --frozen --package app
+    rootDir: backend
+    startCommand: uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: PROJECT_NAME
+        value: Cadence
+      - key: BACKEND_CORS_ORIGINS
+        sync: false
+      - key: PORT
+        value: 10000
