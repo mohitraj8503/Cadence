@@ -45,9 +45,21 @@ def test_guest_backup_merge_is_idempotent_and_owner_scoped(
         assert backup.status_code == 200
         assert backup.json()["focus_sessions"][0]["status"] == "paused"
 
+        profile_update = source_client.put(
+            f"{settings.API_V1_STR}/profile",
+            json={
+                "theme": "slate",
+                "notification_preferences": {"timerAlerts": False},
+            },
+        )
+        assert profile_update.status_code == 200
+        backup = source_client.get(f"{settings.API_V1_STR}/profile/export")
+        assert backup.status_code == 200
+        backup_data = backup.json()
+
         first_import = destination_client.post(
             f"{settings.API_V1_STR}/backup/import",
-            json={"backup": backup.json(), "mode": "merge"},
+            json={"backup": backup_data, "mode": "merge"},
         )
         assert first_import.status_code == 200
         assert first_import.json()["imported"]["projects"] == 1
@@ -56,7 +68,7 @@ def test_guest_backup_merge_is_idempotent_and_owner_scoped(
 
         second_import = destination_client.post(
             f"{settings.API_V1_STR}/backup/import",
-            json={"backup": backup.json(), "mode": "merge"},
+            json={"backup": backup_data, "mode": "merge"},
         )
         assert second_import.status_code == 200
         assert second_import.json()["imported"]["tasks"] == 0
@@ -72,6 +84,28 @@ def test_guest_backup_merge_is_idempotent_and_owner_scoped(
         )
         assert destination_tasks.json()["data"][0]["id"] != task.json()["id"]
         assert source_tasks.json()["count"] == 1
+
+        imported_profile = destination_client.get(
+            f"{settings.API_V1_STR}/profile"
+        ).json()
+        assert imported_profile["theme"] == "slate"
+        assert imported_profile["notification_preferences"] == {
+            "morningBriefing": True,
+            "timerAlerts": False,
+            "quietHours": False,
+        }
+
+        legacy_backup = {**backup_data, "profile": dict(backup_data["profile"])}
+        legacy_backup["profile"].pop("theme")
+        legacy_backup["profile"].pop("notification_preferences")
+        legacy_import = destination_client.post(
+            f"{settings.API_V1_STR}/backup/import",
+            json={"backup": legacy_backup, "mode": "merge"},
+        )
+        assert legacy_import.status_code == 200
+        assert destination_client.get(
+            f"{settings.API_V1_STR}/profile"
+        ).json()["theme"] == "slate"
 
         rejected_reset = destination_client.post(
             f"{settings.API_V1_STR}/backup/reset",

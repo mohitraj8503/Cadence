@@ -15,6 +15,7 @@ from app.models import (
     AiOutput,
     FocusSession,
     Message,
+    NotificationPreferences,
     Profile,
     ProfileUpdate,
     Project,
@@ -104,12 +105,28 @@ def import_backup(
 
         if backup.profile is not None:
             profile = session.exec(
-                select(Profile).where(Profile.user_id == current_user.id)
+                select(Profile)
+                .where(Profile.user_id == current_user.id)
+                .with_for_update()
             ).first()
             if profile is None:
                 profile = Profile(user_id=current_user.id)
             profile_update = ProfileUpdate.model_validate(backup.profile)
-            profile.sqlmodel_update(profile_update.model_dump(exclude_unset=True))
+            profile_data = profile_update.model_dump(exclude_unset=True)
+            preferences_update = profile_data.pop("notification_preferences", None)
+            if preferences_update is not None:
+                preferences = NotificationPreferences.model_validate(
+                    profile.notification_preferences
+                ).model_dump()
+                preferences.update(
+                    {
+                        key: value
+                        for key, value in preferences_update.items()
+                        if value is not None
+                    }
+                )
+                profile_data["notification_preferences"] = preferences
+            profile.sqlmodel_update(profile_data)
             session.add(profile)
 
         for record in backup.projects:

@@ -17,7 +17,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: "../backend/app/frontend",
+    outDir: "dist",
     emptyOutDir: true,
   },
   resolve: {
